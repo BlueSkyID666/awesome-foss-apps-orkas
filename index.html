@@ -656,7 +656,7 @@
     <div class="topbar-inner">
       <a href="#top" class="brand">🌟 Awesome FOSS Apps<span class="dot">.</span></a>
       <div class="topbar-controls">
-        <span class="counter-pill" id="appCounter">250 / 250 apps</span>
+        <span class="counter-pill" id="appCounter">Loading apps...</span>
         <div class="search-box">
           <span class="search-icon">🔍</span>
           <input type="search" id="searchInput" placeholder="Search 250 apps, licenses..." aria-label="Search FOSS applications" />
@@ -706,7 +706,7 @@
       <!-- Platform Filter Chips -->
       <div class="filter-bar" role="group" aria-label="Filter by platform">
         <span class="filter-label">Platform:</span>
-        <button type="button" class="filter-chip active" data-platform="ALL">All (250)</button>
+        <button type="button" class="filter-chip active" data-platform="ALL">All</button>
         <button type="button" class="filter-chip" data-platform="Windows">Windows</button>
         <button type="button" class="filter-chip" data-platform="macOS">macOS</button>
         <button type="button" class="filter-chip" data-platform="Linux">Linux</button>
@@ -1264,6 +1264,8 @@
       (sum, cat) => sum + cat.subcategories.reduce((s, sub) => s + sub.apps.length, 0),
       0
     );
+    document.getElementById("appCounter").textContent = `${totalAppsCount} / ${totalAppsCount} apps`;
+    document.querySelector('[data-platform="ALL"]').textContent = `All (${totalAppsCount})`;
 
     // Render TOC & Directory
     DIRECTORY_DATA.forEach((cat) => {
@@ -1280,7 +1282,55 @@
       cat.subcategories.forEach((sub) => {
         const subLi = document.createElement("li");
         const subLink = document.createElement("a");
-        subLink.href = `#${sub.id}`; subLink.textContent = sub.title; subLi.appendChild(subLink); subUl.appendChild(subLi); }); tocLi.appendChild(subUl); tocList.appendChild(tocLi);  // Main Section const section = document.createElement("section"); section.className = "cat-section"; section.id = cat.id;  const h2 = document.createElement("h2"); h2.innerHTML = `<span>${cat.title}</span><span class="cat-badge">${catTotal} apps</span>`; section.appendChild(h2);  cat.subcategories.forEach((sub) => { const subBlock = document.createElement("div"); subBlock.className = "subcat-block"; subBlock.id = sub.id;  const h3 = document.createElement("h3"); h3.textContent = sub.title; subBlock.appendChild(h3);  const ul = document.createElement("ul"); ul.className = "app-list";  sub.apps.forEach(([name, url, desc, license, platforms]) => { const li = document.createElement("li"); li.className = "app-item"; li.dataset.platforms = platforms.toLowerCase(); li.dataset.search = `${name} ${desc}${license} ${platforms}${sub.title} ${cat.title}`.toLowerCase();  const mainDiv = document.createElement("div"); mainDiv.className = "app-main";  const link = document.createElement("a"); link.className = "app-name"; link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = name;  const descSpan = document.createElement("span"); descSpan.className = "app-desc"; descSpan.textContent = ` - ${desc}`;
+        subLink.href = `#${sub.id}`;
+        subLink.textContent = sub.title;
+        subLi.appendChild(subLink);
+        subUl.appendChild(subLi);
+      });
+
+      tocLi.appendChild(subUl);
+      tocList.appendChild(tocLi);
+
+      // Main Section
+      const section = document.createElement("section");
+      section.className = "cat-section";
+      section.id = cat.id;
+
+      const h2 = document.createElement("h2");
+      h2.innerHTML = `<span>${cat.title}</span><span class="cat-badge">${catTotal} apps</span>`;
+      section.appendChild(h2);
+
+      cat.subcategories.forEach((sub) => {
+        const subBlock = document.createElement("div");
+        subBlock.className = "subcat-block";
+        subBlock.id = sub.id;
+
+        const h3 = document.createElement("h3");
+        h3.textContent = sub.title;
+        subBlock.appendChild(h3);
+
+        const ul = document.createElement("ul");
+        ul.className = "app-list";
+
+        sub.apps.forEach(([name, url, desc, license, platforms]) => {
+          const li = document.createElement("li");
+          li.className = "app-item";
+          li.dataset.platforms = platforms.toLowerCase();
+          li.dataset.search = `${name} ${desc} ${license} ${platforms} ${sub.title} ${cat.title}`.toLowerCase();
+
+          const mainDiv = document.createElement("div");
+          mainDiv.className = "app-main";
+
+          const link = document.createElement("a");
+          link.className = "app-name";
+          link.href = url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = name;
+
+          const descSpan = document.createElement("span");
+          descSpan.className = "app-desc";
+          descSpan.textContent = ` - ${desc}`;
 
           mainDiv.appendChild(link);
           mainDiv.appendChild(descSpan);
@@ -1340,35 +1390,119 @@
 
       document.querySelectorAll(".cat-section[id]").forEach((catSec) => {
         if (catSec.id === "contributing" || catSec.id === "license") return;
+
         let visibleInCat = 0;
 
         catSec.querySelectorAll(".subcat-block").forEach((subBlock) => {
           let visibleInSub = 0;
+
           subBlock.querySelectorAll(".app-item").forEach((item) => {
             const textMatch = !query || item.dataset.search.includes(query);
             const platMatch = matchesPlatform(item.dataset.platforms, activePlatform);
             const show = textMatch && platMatch;
             item.style.display = show ? "" : "none";
+
             if (show) {
               visibleInSub++;
               visibleInCat++;
               visibleApps++;
             }
           });
+
           subBlock.style.display = visibleInSub > 0 ? "" : "none";
         });
 
         catSec.style.display = visibleInCat > 0 ? "" : "none";
         const badge = catSec.querySelector(".cat-badge");
-        if (badge) badge.textContent = `${visibleInCat} apps`; });  appCounter.textContent = `${visibleApps} / ${totalAppsCount} apps`; noResults.style.display = visibleApps === 0 ? "block" : "none"; }  searchInput.addEventListener("input", applyFilters);  filterChips.forEach((chip) => { chip.addEventListener("click", () => { filterChips.forEach((c) => c.classList.remove("active")); chip.classList.add("active"); activePlatform = chip.dataset.platform; applyFilters(); }); });  document.getElementById("resetFiltersBtn").addEventListener("click", () => { searchInput.value = ""; activePlatform = "ALL"; filterChips.forEach((c) => c.classList.toggle("active", c.dataset.platform === "ALL")); applyFilters(); });  // Dark / Light Theme Toggle const themeToggle = document.getElementById("themeToggle"); if (localStorage.getItem("foss-apps-theme") === "dark") { document.documentElement.setAttribute("data-theme", "dark"); themeToggle.textContent = "☀️ Light"; }  themeToggle.addEventListener("click", () => { const isDark = document.documentElement.getAttribute("data-theme") === "dark"; if (isDark) { document.documentElement.removeAttribute("data-theme"); localStorage.setItem("foss-apps-theme", "light"); themeToggle.textContent = "🌙 Dark"; } else { document.documentElement.setAttribute("data-theme", "dark"); localStorage.setItem("foss-apps-theme", "dark"); themeToggle.textContent = "☀️ Light"; } });  // Copy Format Snippet Button const copyFormatBtn = document.getElementById("copyFormatBtn"); copyFormatBtn.addEventListener("click", async () => { try { await navigator.clipboard.writeText(document.getElementById("formatSnippet").textContent); copyFormatBtn.textContent = "Copied!"; copyFormatBtn.classList.add("copied"); setTimeout(() => { copyFormatBtn.textContent = "Copy"; copyFormatBtn.classList.remove("copied"); }, 1800); } catch { copyFormatBtn.textContent = "Failed"; } });  // Scroll-Spy for Sidebar TOC const tocLinks = document.querySelectorAll("#tocList a"); const observer = new IntersectionObserver( (entries) => { entries.forEach((entry) => { if (entry.isIntersecting) { const id = entry.target.getAttribute("id"); tocLinks.forEach((link) => { link.classList.toggle("active", link.getAttribute("href") === `#${id}`);
-            });
-          }
+        if (badge) badge.textContent = `${visibleInCat} apps`;
+      });
+
+      appCounter.textContent = `${visibleApps} / ${totalAppsCount} apps`;
+      noResults.style.display = visibleApps === 0 ? "block" : "none";
+    }
+
+    searchInput.addEventListener("input", applyFilters);
+
+    filterChips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        filterChips.forEach((item) => item.classList.remove("active"));
+        chip.classList.add("active");
+        activePlatform = chip.dataset.platform;
+        applyFilters();
+      });
+    });
+
+    document.getElementById("resetFiltersBtn").addEventListener("click", () => {
+      searchInput.value = "";
+      activePlatform = "ALL";
+      filterChips.forEach((chip) => {
+        chip.classList.toggle("active", chip.dataset.platform === "ALL");
+      });
+      applyFilters();
+    });
+
+    // Dark / Light Theme Toggle
+    const themeToggle = document.getElementById("themeToggle");
+
+    if (localStorage.getItem("foss-apps-theme") === "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+      themeToggle.textContent = "☀️ Light";
+    }
+
+    themeToggle.addEventListener("click", () => {
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+
+      if (isDark) {
+        document.documentElement.removeAttribute("data-theme");
+        localStorage.setItem("foss-apps-theme", "light");
+        themeToggle.textContent = "🌙 Dark";
+      } else {
+        document.documentElement.setAttribute("data-theme", "dark");
+        localStorage.setItem("foss-apps-theme", "dark");
+        themeToggle.textContent = "☀️ Light";
+      }
+    });
+
+    // Copy Format Snippet Button
+    const copyFormatBtn = document.getElementById("copyFormatBtn");
+
+    copyFormatBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(
+          document.getElementById("formatSnippet").textContent
+        );
+        copyFormatBtn.textContent = "Copied!";
+        copyFormatBtn.classList.add("copied");
+
+        setTimeout(() => {
+          copyFormatBtn.textContent = "Copy";
+          copyFormatBtn.classList.remove("copied");
+        }, 1800);
+      } catch {
+        copyFormatBtn.textContent = "Failed";
+      }
+    });
+
+    // Scroll-Spy for Sidebar TOC
+    const tocLinks = document.querySelectorAll("#tocList a");
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+
+          const id = entry.target.getAttribute("id");
+          tocLinks.forEach((link) => {
+            link.classList.toggle("active", link.getAttribute("href") === `#${id}`);
+          });
         });
       },
       { rootMargin: "-15% 0px -75% 0px" }
     );
 
-    document.querySelectorAll(".cat-section[id], .subcat-block[id]").forEach((el) => observer.observe(el));
+    document
+      .querySelectorAll(".cat-section[id], .subcat-block[id]")
+      .forEach((element) => observer.observe(element));
   </script>
 </body>
 </html>
